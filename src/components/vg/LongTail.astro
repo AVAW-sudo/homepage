@@ -1,0 +1,9 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="源问题池 vs. SFT 准确率" meta="LLaVA-Video-178K 多选题" caption="左：固定分布 RL 按这个比例分配 rollout。右：SFT 之后各题型的准确率。悬停查看数值。">
+  <div class="grid-2">
+    <div><div class="sub-h">各题型在源问题池中的占比</div><div id="poolBar"></div></div>
+    <div><div class="sub-h">各题型的 SFT 准确率（%）</div><div class="chart" id="sftTypeChart"></div></div>
+  </div>
+</Frame>

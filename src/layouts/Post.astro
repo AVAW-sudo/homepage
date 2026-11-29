@@ -1,0 +1,130 @@
+---
+import Base from "./Base.astro";
+import "../styles/prose.css";
+import "../styles/vg.css";
+import "katex/dist/katex.min.css";
+import type { MarkdownHeading } from "astro";
+import { u, fmtDate } from "../lib/url";
+
+interface Props {
+  title: string;
+  description: string;
+  summary?: string;
+  date: Date;
+  updated?: Date;
+  category: string;
+  tags: string[];
+  lang: string;
+  widgets: boolean;
+  headings: MarkdownHeading[];
+  minutes: number;
+  chars: number;
+  active?: string;
+}
+const { title, description, summary, date, updated, category, tags, lang, widgets, headings, minutes, chars, active = "posts/" } = Astro.props;
+const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+const zh = lang.startsWith("zh");
+const L = (en: string, cn: string) => (zh ? cn : en);
+---
+<Base title={title} description={description} lang={lang} active={active}>
+  <article class="post">
+    <header class="post-head">
+      <div class="wrap">
+        <a class="back label" href={u("posts/")}>← {L("All writing", "全部文章")}</a>
+        <span class="eyebrow">{category}</span>
+        <h1 class="post-title">{title}</h1>
+        <div class="post-meta label">
+          <span>Jing Wang</span>
+          <span>{L("Published", "发布")} {fmtDate(date)}</span>
+          {updated && <span>{L("Updated", "更新")} {fmtDate(updated)}</span>}
+          <span>{zh ? `约 ${chars.toLocaleString("en-US")} 字` : ""}</span>
+          <span>{L(`${minutes} min read`, `预计阅读 ${minutes} 分钟`)}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap post-grid">
+      <div class="post-body">
+        {summary && (
+          <aside class="tldr">
+            <span class="label">TL;DR</span>
+            <p>{summary}</p>
+          </aside>
+        )}
+        {toc.length > 3 && (
+          <details class="toc-mobile">
+            <summary class="label">{L("On this page", "本文目录")} · {toc.length}</summary>
+            <ol>{toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          </details>
+        )}
+        <div class="prose">
+          <slot />
+        </div>
+        {tags.length > 0 && (
+          <div class="post-tags">{tags.map((t) => <span class="tag">#{t}</span>)}</div>
+        )}
+        <a class="btn" href={u("posts/")}>← {L("All writing", "全部文章")}</a>
+      </div>
+      {toc.length > 3 && (
+        <aside class="toc" aria-label={L("On this page", "本文目录")}>
+          <div class="toc-in">
+            <span class="label toc-h">{L("On this page", "本文目录")} <b>{toc.length}</b></span>
+            <ol>{toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`} data-slug={h.slug}>{h.text}</a></li>)}</ol>
+          </div>
+        </aside>
+      )}
+    </div>
+  </article>
+
+  {widgets && <div class="vg"><div class="tip" id="tip" role="tooltip"></div></div>}
+  {widgets && <script is:inline defer src={u("widgets/videogym/videogym.js")}></script>}
+
+  <script>
+    // highlight the TOC entry for the section in view
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".toc a[data-slug]"));
+    if (links.length && "IntersectionObserver" in window) {
+      const map = new Map(links.map((a) => [a.dataset.slug, a]));
+      const io = new IntersectionObserver((es) => {
+        es.forEach((e) => {
+          if (!e.isIntersecting) return;
+          links.forEach((a) => a.classList.remove("on"));
+          map.get(e.target.id)?.classList.add("on");
+        });
+      }, { rootMargin: "-20% 0px -70% 0px" });
+      links.forEach((a) => { const el = document.getElementById(a.dataset.slug!); if (el) io.observe(el); });
+    }
+  </script>
+</Base>
+
+<style>
+  .post-head { padding: 40px 0 28px; border-bottom: 1px solid var(--rule); }
+  .back { display: inline-block; color: var(--fg-2); text-decoration: none; margin-bottom: 28px; }
+  .back:hover { color: var(--nv-ink); }
+  .post-title { font: 800 clamp(32px, 5.2vw, 68px)/1.08 var(--font-display); font-stretch: 100%; letter-spacing: -.03em; margin: 14px 0 0; max-width: 22ch; text-wrap: balance; }
+  :global(html:lang(zh)) .post-title { letter-spacing: -.01em; max-width: 24em; }
+  .post-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--hair); color: var(--fg-3); }
+  .post-meta span:empty { display: none; }
+  .post-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 56px; }
+  .post-body { min-width: 0; padding-top: 36px; }
+  .tldr { border: 1px solid var(--rule); background: var(--surface); padding: 18px 20px; box-shadow: 8px 8px 0 var(--nv); margin: 0 8px 36px 0; }
+  .tldr .label { color: var(--nv-ink); }
+  .tldr p { margin: 8px 0 0; font-size: 16.5px; line-height: 1.75; }
+  .toc { padding-top: 36px; }
+  .toc-in { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow: auto; border-left: 1px solid var(--rule); padding-left: 16px; }
+  .toc-h { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+  .toc-h b { background: var(--nv); color: #0c0d0b; padding: 1px 6px; }
+  .toc ol, .toc-mobile ol { list-style: none; margin: 8px 0 0; padding: 0; }
+  .toc a, .toc-mobile a { display: block; padding: 5px 8px; font-size: 13.5px; line-height: 1.45; color: var(--fg-2); text-decoration: none; border-left: 3px solid transparent; }
+  .toc .d3 a, .toc-mobile .d3 a { padding-left: 22px; font-size: 13px; }
+  .toc a:hover { color: var(--fg); background: var(--bg-2); }
+  .toc a.on { color: var(--fg); border-left-color: var(--nv); background: var(--nv-soft); }
+  .toc-mobile { display: none; border: 1px solid var(--rule); margin-bottom: 28px; }
+  .toc-mobile summary { padding: 12px 14px; cursor: pointer; }
+  .toc-mobile ol { padding: 0 8px 10px; }
+  .post-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 48px 0 28px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  @media (max-width: 1080px) {
+    .post-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .toc { display: none; }
+    .toc-mobile { display: block; }
+  }
+</style>

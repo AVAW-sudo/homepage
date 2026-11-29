@@ -1,0 +1,24 @@
+---
+import Frame from "./Frame.astro";
+---
+<div id="cases">
+  <Frame label="案例回放 · 附录 F" meta="问题与 planner 输出均为原文">
+    <div class="ctrl-row" style="justify-content:space-between">
+      <div class="tabs" role="tablist" id="caseTabs"></div>
+      <div class="ctrl-row" style="margin:0">
+        <button class="ctrl primary" id="casePlay" type="button">▶ 重播</button>
+        <button class="ctrl" id="caseNext" type="button">下一轮 ›</button>
+      </div>
+    </div>
+    <div class="case-wrap">
+      <div>
+        <div class="tiny" id="caseType"></div>
+        <div style="font-weight:650;font-size:15.5px;margin-top:4px" id="caseQ" lang="en"></div>
+        <div class="opts" id="caseOpts" lang="en"></div>
+        <div class="route" id="caseRoute"></div>
+        <p class="small muted mt-8" id="caseTake" style="margin-bottom:0"></p>
+      </div>
+      <div class="steps" id="caseSteps" aria-live="polite" lang="en"></div>
+    </div>
+  </Frame>
+</div>

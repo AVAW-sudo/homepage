@@ -1,0 +1,9 @@
+---
+interface Props { label: string; meta?: string; caption?: string; id?: string }
+const { label, meta, caption, id } = Astro.props;
+---
+<div class="vg vg-frame" id={id}>
+  <div class="vg-head"><b>{label}</b>{meta && <span>{meta}</span>}</div>
+  <div class="vg-body"><slot /></div>
+  {caption && <div class="vg-cap">{caption}</div>}
+</div>

@@ -1,0 +1,74 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import Marquee from "../components/Marquee.astro";
+import PostRow from "../components/PostRow.astro";
+import PubItem from "../components/PubItem.astro";
+import { publications, profile } from "../data/profile";
+import { readingStats, u } from "../lib/url";
+
+const posts = (await getCollection("posts", (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+---
+<Base>
+  <Hero />
+  <Marquee />
+
+  <section class="sec" id="writing">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow"><span class="idx">01</span> Latest writing</span>
+          <h2 class="h-sec">Writing</h2>
+        </div>
+        <span class="meta">{posts.length} {posts.length === 1 ? "entry" : "entries"} · <a href={u("rss.xml")}>RSS</a></span>
+      </div>
+      <div class="prows">
+        {posts.slice(0, 5).map((p, i) => (
+          <PostRow index={i + 1} href={`posts/${p.id}/`} title={p.data.title} summary={p.data.description} category={p.data.category} date={p.data.date} minutes={readingStats(p.body ?? "").minutes} lang={p.data.lang} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec about-strip-wrap">
+    <div class="about-strip band">
+      <div class="wrap about-grid">
+        <div>
+          <span class="eyebrow"><span class="idx">02</span> About</span>
+          <h2 class="h-sec">Environments that <span class="nv">learn with the policy.</span></h2>
+        </div>
+        <div>
+          <p class="muted">{profile.affiliation}. {profile.tagline}: adaptive task curricula, evolving rewards and the rollout systems behind them.</p>
+          <a class="btn solid" href={u("about/")}>Full profile <span class="ar">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow"><span class="idx">03</span> Publications</span>
+          <h2 class="h-sec">Papers</h2>
+        </div>
+        <a class="meta" href={u("about/#publications")}>All, with links →</a>
+      </div>
+      <div class="pubs">
+        {publications.map((p) => <PubItem pub={p} compact />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sec-head .meta a, a.meta { color: inherit; }
+  .about-strip-wrap { padding-top: 96px; }
+  .about-strip { padding: 72px 0; }
+  .about-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: end; }
+  .about-grid p { margin: 0 0 22px; font-size: 16.5px; max-width: 52ch; }
+  .nv { color: var(--nv); }
+  .pubs { border-bottom: 1px solid var(--rule); }
+  @media (max-width: 860px) { .about-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+</style>

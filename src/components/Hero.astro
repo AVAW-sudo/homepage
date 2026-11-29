@@ -1,0 +1,152 @@
+---
+import { u } from "../lib/url";
+---
+<section class="hero band">
+  <div class="wrap">
+    <div class="hero-top">
+      <span class="eyebrow hero-tags"><i class="dot"></i><span>Agentic RL</span><span class="sl">/</span><span>Environment Scaling</span><span class="sl">/</span><span>RL Infra</span></span>
+      <span class="label hero-id">Jing Wang · 王婧 · PKU</span>
+    </div>
+    <h1 class="display hero-h">
+      <span>Policy.</span>
+      <span class="outline g">Environment.</span>
+      <span>Rollout<em>.</em></span>
+    </h1>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="lede">I work on algorithm–system co-design for agentic reinforcement learning, treating the <b>task distribution</b>, the <b>reward</b> and the <b>environment</b> as things to optimize online and scale alongside the policy.</p>
+        <p class="lede zh" lang="zh-CN">面向 Agentic RL 的算法与系统协同设计：把训练信号的供给侧（任务分布、奖励、环境）当作可在线优化、可扩展的对象。</p>
+        <div class="cta">
+          <a class="btn solid" href={u("posts/videogym/")}>Read · VideoGym <span class="ar">↗</span></a>
+          <a class="btn ghost-btn" href={u("about/")}>About me <span class="ar">→</span></a>
+        </div>
+        <dl class="facts">
+          <div><dt class="label">Now</dt><dd>PhD Y3 · Peking University</dd></div>
+          <div><dt class="label">Recently</dt><dd>ByteDance · Shopee</dd></div>
+          <div><dt class="label">Papers</dt><dd>ICCV 2025 · 2 under review</dd></div>
+        </dl>
+      </div>
+      <figure class="console" aria-label="Animated illustration of one VideoGym curriculum period">
+        <div class="console-head label">
+          <span><i class="dot"></i> VideoGym / curriculum period</span>
+          <span id="pPeriod">t = 001</span>
+        </div>
+        <canvas id="rolloutGrid" width="512" height="256" aria-hidden="true"></canvas>
+        <div class="arms" id="armBars"></div>
+        <figcaption class="console-foot label">
+          <span>128 tasks × 8 rollouts → EXP3 update</span>
+          <span class="dim">illustrative</span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Illustration only: cells light up as rollouts finish (green = correct); after each
+  // period the arm bars drift toward arms with lower accuracy, as the EXP3 rule does.
+  const cvs = document.getElementById("rolloutGrid") as HTMLCanvasElement | null;
+  const bars = document.getElementById("armBars");
+  const per = document.getElementById("pPeriod");
+  if (cvs && bars && per) {
+    const ctx = cvs.getContext("2d")!;
+    const COLS = 64, ROWS = 16, N = COLS * ROWS; // 1024 = 128 tasks × 8 rollouts
+    const ARMS = ["text-raw", "text-aug", "visual-raw", "visual-aug", "graph-raw", "graph-aug", "time-raw", "time-aug"];
+    const ACC = [0.72, 0.62, 0.48, 0.38, 0.45, 0.35, 0.57, 0.47];
+    let w = ARMS.map(() => 1);
+    const probs = () => { const s = w.reduce((a, b) => a + b, 0); return w.map((x) => 0.9 * x / s + 0.1 / 8); };
+    const barEls = ARMS.map((a) => {
+      const row = document.createElement("div"); row.className = "arm";
+      const l = document.createElement("span"); l.className = "arm-l"; l.textContent = a;
+      const t = document.createElement("span"); t.className = "arm-t";
+      const f = document.createElement("i"); t.appendChild(f);
+      const v = document.createElement("span"); v.className = "arm-v";
+      row.append(l, t, v); bars.appendChild(row); return { f, v };
+    });
+    function drawBars() {
+      const p = probs();
+      p.forEach((x, i) => { barEls[i].f.style.width = (x / 0.25 * 100).toFixed(1) + "%"; barEls[i].v.textContent = x.toFixed(3); });
+    }
+    let order: number[] = [], arm: number[] = [], ok: boolean[] = [], k = 0, t = 1;
+    function newPeriod() {
+      const p = probs();
+      arm = []; ok = [];
+      for (let task = 0; task < 128; task++) {
+        let r = Math.random(), z = 0; while (z < 7 && r >= p[z]) { r -= p[z]; z++; }
+        for (let j = 0; j < 8; j++) { arm.push(z); ok.push(Math.random() < ACC[z]); }
+      }
+      order = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
+      k = 0; per!.textContent = "t = " + String(t).padStart(3, "0");
+      ctx.clearRect(0, 0, cvs!.width, cvs!.height);
+      drawGrid();
+    }
+    const cw = cvs.width / COLS, ch = cvs.height / ROWS;
+    function cell(i: number, color: string) { const x = (i % COLS) * cw, y = Math.floor(i / COLS) * ch; ctx.fillStyle = color; ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2); }
+    function drawGrid() { for (let i = 0; i < N; i++) cell(i, "#1b1d18"); }
+    function endPeriod() {
+      // EXP3-style: weight up arms with higher error in this period (exaggerated step so the motion is visible)
+      const n = Array(8).fill(0), c = Array(8).fill(0);
+      arm.forEach((z, i) => { n[z]++; if (ok[i]) c[z]++; });
+      w = w.map((x, z) => (n[z] ? x * Math.exp(0.6 * Math.min(1 - c[z] / n[z], 0.8) * (n[z] / 1024) / probs()[z] / 8) : x));
+      const m = Math.max(...w); w = w.map((x) => x / m);
+      drawBars(); t++;
+    }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    drawBars(); newPeriod();
+    if (reduce) {
+      for (; k < N; k++) cell(order[k], ok[order[k]] ? "#76b900" : "#3a3d35");
+    } else {
+      let visible = true, pause = 0;
+      new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(cvs);
+      const tick = () => {
+        requestAnimationFrame(tick);
+        if (!visible) return;
+        if (pause > 0) { pause--; if (pause === 0) newPeriod(); return; }
+        for (let s = 0; s < 14 && k < N; s++, k++) { const i = order[k]; cell(i, ok[i] ? "#76b900" : "#3a3d35"); }
+        if (k >= N) { endPeriod(); pause = 70; }
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+</script>
+
+<style>
+  .hero { padding: 54px 0 64px; border-bottom: 1px solid var(--rule); position: relative; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--band-hair) 1px, transparent 1px), linear-gradient(90deg, var(--band-hair) 1px, transparent 1px); background-size: 64px 64px; opacity: .45; pointer-events: none; mask-image: linear-gradient(180deg, #000, transparent 85%); }
+  .hero .wrap { position: relative; }
+  .hero-top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero .eyebrow::before { content: none; }
+  .dot { display: inline-block; width: 8px; height: 8px; background: var(--nv); box-shadow: 0 0 0 3px rgba(118, 185, 0, .25); }
+  .sl { color: var(--nv); }
+  .hero-tags { flex-wrap: wrap; row-gap: 4px; }
+  .hero-tags span { white-space: nowrap; }
+  .hero-id { color: var(--band-fg-2); }
+  .hero-h { font-size: clamp(30px, 8.6vw, 128px); margin-top: 30px; display: flex; flex-direction: column; }
+  .hero-h .g { -webkit-text-stroke-color: var(--nv); -webkit-text-stroke-width: 2px; }
+  .hero-h em { font-style: normal; color: var(--nv); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 48px; margin-top: 40px; align-items: start; }
+  .lede { font-size: 18px; line-height: 1.65; margin: 0; max-width: 56ch; color: var(--band-fg); }
+  .lede b { color: var(--nv); font-weight: 600; }
+  .lede.zh { color: var(--band-fg-2); font-size: 15.5px; margin-top: 12px; }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 28px; }
+  .hero .ghost-btn { color: var(--band-fg); border-color: var(--band-fg); }
+  .hero .ghost-btn:hover { box-shadow: 3px 3px 0 var(--nv); }
+  .hero .btn.solid:hover { box-shadow: 3px 3px 0 var(--band-fg); }
+  .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 36px; margin: 36px 0 0; padding-top: 18px; border-top: 1px solid var(--band-hair); }
+  .facts dt { color: var(--band-fg-2); }
+  .facts dd { margin: 4px 0 0; font-size: 14.5px; }
+  .console { margin: 0; border: 1px solid var(--band-hair); background: #0a0b09; box-shadow: 10px 10px 0 var(--nv); }
+  .console-head, .console-foot { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; color: var(--band-fg-2); }
+  .console-head { border-bottom: 1px solid var(--band-hair); }
+  .console-head span:first-child { display: inline-flex; align-items: center; gap: 8px; color: var(--band-fg); }
+  .console-foot { border-top: 1px solid var(--band-hair); }
+  .console-foot .dim { color: #5d6057; }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; padding: 12px 14px 4px; }
+  .arms { padding: 6px 14px 12px; display: grid; gap: 4px; }
+  .arms :global(.arm) { display: grid; grid-template-columns: 82px minmax(0, 1fr) 46px; gap: 10px; align-items: center; font: 500 11px var(--font-mono); color: var(--band-fg-2); }
+  .arms :global(.arm-t) { height: 6px; background: #1b1d18; position: relative; }
+  .arms :global(.arm-t i) { position: absolute; inset: 0 auto 0 0; background: var(--nv); transition: width .6s ease; }
+  .arms :global(.arm-v) { text-align: right; color: var(--band-fg); font-variant-numeric: tabular-nums; }
+  @media (max-width: 960px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } .console { box-shadow: 6px 6px 0 var(--nv); } }
+  @media (max-width: 560px) { .facts { grid-template-columns: 1fr 1fr; } .hero-h .g { -webkit-text-stroke-width: 1.2px; } }
+</style>

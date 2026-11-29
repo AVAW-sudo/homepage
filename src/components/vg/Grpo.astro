@@ -1,0 +1,13 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="一个 GRPO 组，8 条都答对" meta="示意组">
+  <div class="ctrl-row" style="justify-content:flex-end">
+    <div class="tabs" id="grpoTabs">
+      <button type="button" aria-selected="false" data-k="bin">二值奖励</button>
+      <button type="button" aria-selected="true" data-k="comp">复合奖励</button>
+    </div>
+  </div>
+  <div class="chart" id="grpoChart"></div>
+  <p class="small muted mt-8" id="grpoNote" style="margin-bottom:0"></p>
+</Frame>

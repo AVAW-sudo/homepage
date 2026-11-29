@@ -1,0 +1,17 @@
+---
+import { getCollection, render } from "astro:content";
+import Post from "../../layouts/Post.astro";
+import { readingStats } from "../../lib/url";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("posts", (p) => !p.data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const stats = readingStats(post.body ?? "");
+const active = post.id === "videogym" ? "posts/videogym/" : "posts/";
+---
+<Post {...post.data} headings={headings} minutes={stats.minutes} chars={stats.cjk} active={active}>
+  <Content />
+</Post>

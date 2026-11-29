@@ -1,0 +1,15 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="五个长视频基准" meta="准确率 % · 统一多选题协议重新评测">
+  <div class="ctrl-row" style="justify-content:space-between">
+    <div class="tabs" role="tablist" id="benchTabs"></div>
+    <div class="legend" style="margin:0">
+      <span><i class="swatch" style="--c:var(--accent)"></i>RL + VideoGym</span>
+      <span><i class="swatch" style="--c:var(--accent-mid)"></i>前几个阶段</span>
+      <span><i class="swatch" style="--c:var(--neutral-bar)"></i>基线</span>
+    </div>
+  </div>
+  <div class="chart" id="benchChart"></div>
+  <p class="tiny mt-8" id="benchNote" style="margin-bottom:0"></p>
+</Frame>

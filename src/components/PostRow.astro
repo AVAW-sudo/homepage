@@ -1,0 +1,14 @@
+---
+import { u, fmtDate } from "../lib/url";
+interface Props { index: number; href: string; title: string; summary: string; category: string; date: Date; minutes: number; lang?: string }
+const { index, href, title, summary, category, date, minutes, lang } = Astro.props;
+---
+<a class="prow" href={u(href)}>
+  <span class="prow-idx" aria-hidden="true">{String(index).padStart(2, "0")}</span>
+  <span>
+    <span class="prow-meta"><span class="tag">{category}</span><span>{fmtDate(date)}</span><span>{minutes} min</span>{lang?.startsWith("zh") && <span>中文</span>}</span>
+    <span class="prow-title" lang={lang} style="display:block">{title}</span>
+    <span class="prow-sum" lang={lang} style="display:block">{summary}</span>
+  </span>
+  <span class="prow-go" aria-hidden="true">↗</span>
+</a>

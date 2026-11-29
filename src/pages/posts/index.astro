@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import PostRow from "../../components/PostRow.astro";
+import { readingStats } from "../../lib/url";
+
+const posts = (await getCollection("posts", (p) => !p.data.draft)).sort((a, b) => +b.data.date - +a.data.date);
+const cats = [...new Set(posts.map((p) => p.data.category))];
+---
+<Base title="Writing" active="posts/">
+  <section class="sec" style="padding-top:56px">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <span class="eyebrow">Writing · 技术文章</span>
+          <h1 class="h-sec">Notes on agentic RL, environments and infra</h1>
+        </div>
+        <span class="meta">{posts.length} {posts.length === 1 ? "entry" : "entries"} · {cats.join(" · ")}</span>
+      </div>
+      <div class="prows">
+        {posts.map((p, i) => (
+          <PostRow index={i + 1} href={`posts/${p.id}/`} title={p.data.title} summary={p.data.description} category={p.data.category} date={p.data.date} minutes={readingStats(p.body ?? "").minutes} lang={p.data.lang} />
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

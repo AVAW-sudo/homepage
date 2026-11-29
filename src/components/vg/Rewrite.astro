@@ -1,0 +1,23 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="TaskGenerator → Verifier" meta="论文图 2 中的例子">
+  <div class="rewrite">
+    <div class="qcard"><div class="qk">种子问题 · raw</div><div class="qt" lang="en">What sport is being demonstrated?</div></div>
+    <div style="text-align:center;font-weight:700">→</div>
+    <div class="qcard aug"><div class="qk">生成的变体 · aug</div><div class="qt" lang="en">Identify the sport technique shown in the close-up at 14:32–14:45.</div></div>
+  </div>
+  <div class="grid-2 mt-16">
+    <div>
+      <div class="sub-h">Verifier 检查</div>
+      <div class="check"><span class="ic">✓</span><span><b>格式正确</b>，没有歧义</span></div>
+      <div class="check"><span class="ic">✓</span><span><b>可回答</b>：caption 和实体关系能支持给出的答案</span></div>
+      <div class="check"><span class="ic">✓</span><span><b>不重复</b>：与题库中已有问题不重复</span></div>
+    </div>
+    <div>
+      <div class="sub-h">路由</div>
+      <div class="check"><span class="ic">✓</span><span><b>ACCEPT</b> → 用变体做 rollout</span></div>
+      <div class="check"><span class="ic x">✕</span><span><b>REJECT</b> → 退回种子问题，反馈仍记在提出它的 aug arm 上</span></div>
+    </div>
+  </div>
+</Frame>

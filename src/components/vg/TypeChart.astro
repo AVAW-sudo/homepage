@@ -1,0 +1,12 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="各题型准确率" meta="表 2 · RL 为三个种子均值" caption="静态任务 RL 让各题型提升幅度相近；VideoGym 的提升集中在 graph-heavy 和 visual-heavy。">
+  <div class="legend">
+    <span><i class="swatch" style="--c:var(--ink-3)"></i>免训练</span>
+    <span><i class="swatch" style="--c:var(--line-2)"></i>+ SFT</span>
+    <span><i class="swatch" style="--c:var(--neutral-bar)"></i>+ RL（静态任务）</span>
+    <span><i class="swatch" style="--c:var(--accent)"></i>+ RL（VideoGym）</span>
+  </div>
+  <div class="chart" id="typeChart"></div>
+</Frame>

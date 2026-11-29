@@ -1,0 +1,9 @@
+---
+import { u } from "../lib/url";
+interface Props { src: string; alt: string; no: string; width?: number; height?: number }
+const { src, alt, no, width, height } = Astro.props;
+---
+<figure>
+  <a href={u(src)} target="_blank" rel="noopener"><img src={u(src)} alt={alt} width={width} height={height} loading="lazy" decoding="async" /></a>
+  <figcaption><span class="fig-no">{no}</span><span><slot /></span></figcaption>
+</figure>

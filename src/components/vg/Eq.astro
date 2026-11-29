@@ -1,0 +1,8 @@
+---
+// Build-time KaTeX: <Eq tex={String.raw`...`} /> (display) or <Eq inline tex={...} />
+import katex from "katex";
+interface Props { tex: string; inline?: boolean }
+const { tex, inline = false } = Astro.props;
+const html = katex.renderToString(tex, { displayMode: !inline, throwOnError: false, output: "html" });
+---
+{inline ? <span set:html={html} /> : <div class="eq" set:html={html} />}

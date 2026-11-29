@@ -1,0 +1,180 @@
+---
+title: "VideoGym：给长视频 Agent 一个会自己出题、自己排课的 RL 环境"
+description: "固定题库下，RL 会把预算花在已经会的题型上。VideoGym 用 EXP3 式 curriculum 在线分配 rollout，用 TaskGenerator–Verifier 在同一视频里生成更难的题，五个长视频基准的平均准确率从 60.4% 提升到 64.8%。"
+summary: "长视频 RL 的题库是长尾的：58% 是 text-heavy，而策略最弱的是 graph-heavy 和 visual-heavy。VideoGym 把“训练什么”交给环境决定：一个以（题型 × 原始/生成）为 arm 的 EXP3 curriculum 按答案正确性在线分配 rollout，一个 TaskGenerator–Verifier 流水线在同一视频里生成更难、可验证的题。在 SFT 初始化、动作接口、奖励和训练步数都相同的条件下，五基准平均准确率从 60.4% 提升到 64.8%，graph-heavy 提升 10.5 pp，原始问题的利用效率提高约 3.3 倍。"
+date: 2026-11-29
+category: "Agentic RL"
+tags: ["Environment Scaling", "Curriculum", "EXP3", "GRPO", "Long-Video Agent"]
+lang: "zh-CN"
+widgets: true
+---
+import Eq from "../../components/vg/Eq.astro";
+import Fig from "../../components/Fig.astro";
+import LongTail from "../../components/vg/LongTail.astro";
+import Explorer from "../../components/vg/Explorer.astro";
+import AblAgent from "../../components/vg/AblAgent.astro";
+import SftSamples from "../../components/vg/SftSamples.astro";
+import Loop from "../../components/vg/Loop.astro";
+import Exp3Sim from "../../components/vg/Exp3Sim.astro";
+import Rewrite from "../../components/vg/Rewrite.astro";
+import RewardCalc from "../../components/vg/RewardCalc.astro";
+import Grpo from "../../components/vg/Grpo.astro";
+import Bench from "../../components/vg/Bench.astro";
+import TypeChart from "../../components/vg/TypeChart.astro";
+import Ablations from "../../components/vg/Ablations.astro";
+import Cases from "../../components/vg/Cases.astro";
+import Failures from "../../components/vg/Failures.astro";
+
+<div class="kpis">
+  <div><b>64.8%</b><span>五个长视频基准平均准确率（3 个种子）</span></div>
+  <div><b>+4.4 pp</b><span>相对固定分布 RL（60.4%）</span></div>
+  <div><b>+10.5 pp</b><span>graph-heavy 题型上的提升</span></div>
+  <div><b>3.3×</b><span>固定 rollout 预算下的原始问题利用效率</span></div>
+</div>
+
+这篇文章介绍我们的论文 **VideoGym: An Adaptive RL Environment for Long-Video Agents**（在投）。文中的数字都来自论文；标为“示意”的交互组件只用来说明机制，不是实验结果。
+
+## 问题：固定题库会让 RL 反复练已经会的题
+
+长视频问答要在很长的录像里找到稀疏的证据。一个短暂的动作、两个相隔很远的事件之间的关系，都可能被固定的关键帧漏掉。所以近来的做法是让 agent 带着可检索的记忆：把视频组织成文本、图、视觉等存储，需要时去查，必要时回看某一段。RL 负责教会 agent 在多轮交互中协调这些动作：下一步该获取什么证据、什么时候可以作答。
+
+但 RL 训练时采样哪些问题，决定了策略要学会解决哪些取证问题。在**固定分布**的 RL 里，问题池的构成直接决定了每类问题得到多少训练，与 agent 当前的表现无关。我们的源问题池里，text-heavy 占 58%，graph-heavy 15%，visual-heavy 17%，time-range 10%。
+
+<LongTail />
+
+SFT 之后，策略恰恰在占比最高的 text-heavy 上最强，在 graph-heavy 和 visual-heavy 上最弱。time-range 虽然最少，却比这两类都高，所以**出现频率并不能说明哪里弱**。提高弱题型的采样权重可以增加它们的曝光，但只能反复使用同一批有限的原题；训练前就定好的配比，也跟不上策略能力的变化。
+
+于是问题变成：**在有限的视频语料上，RL 环境应该如何随 agent 能力的变化，扩充训练任务并分配 rollout？**
+
+<Fig src="posts/videogym/fig1_overview.webp" alt="论文图 1：静态关键帧、单模态记忆与 VideoGym 的对比" no="FIG. 01" width={2000} height={1027}>论文图 1。固定关键帧可能漏掉短暂动作，单一模态的记忆可能缺少细粒度视觉信息；VideoGym 结合了多模态记忆、时间段重看，以及任务构建和基于反馈的分配。点击查看大图。</Fig>
+
+## VideoAgent：查三类记忆，必要时回看视频
+
+学习者是 VideoAgent。对每个视频，它**离线构建一次**外部记忆，之后在 SFT 轨迹收集、RL rollout 和评测中复用：
+
+<Eq tex={String.raw`\mathcal{M}(V)=\big(\mathcal{M}_{\text{text}},\ \mathcal{M}_{\text{graph}},\ \mathcal{M}_{\text{visual}}\big)`} />
+
+- **文本记忆**：在 Qwen3-VL 生成的片段 caption 和 Whisper 转写上建立的稠密索引，对应说出来的、旁白讲到的、被描述过的内容。
+- **图记忆**：从 caption 里抽取实体和关系，跨片段链接成图，用来追踪反复出现的实体、在不相邻的片段之间推理。
+- **视觉记忆**：带时间戳的 ImageBind 片段嵌入，用来定位外观层面的证据。
+- **重新观看**：`search_time_range` 不查记忆，而是从原始视频的指定区间重新采样帧，在描述不足以确认细节时使用。
+
+planner 每轮先输出 `think`，再输出恰好一个动作标签：`search_text`、`search_graph`、`search_visual`、`search_time_range` 或 `answer`。重复的检索会被拦截，格式错误会触发重试，达到 10 轮预算时强制作答；SFT、RL 和评测使用完全相同的约束。下面用一个示意例子看这四种动作如何互补：
+
+<Explorer />
+
+这几类证据来源都有用。在训练好的策略上逐一去掉组件，平均准确率都会下降，其中文本记忆和 planner 循环影响最大：
+
+<AblAgent />
+
+## 冷启动：两阶段 SFT
+
+RL 之前需要一个会用工具的初始策略。我们让 GPT-4o 驱动的教师使用**完全相同**的 VideoAgent 接口，在 LLaVA-Video-178K 的 196K 道多选题上跑多轮轨迹（每轮 4 帧，最多 10 轮），只保留最终答案正确、并且通过结构审核的轨迹，约 96K 条。
+
+每条轨迹被拆成两类样本：**Planner SFT** 根据部分历史预测下一步的 think + 检索动作，作答轮不参与；**Answer SFT** 只用最后一轮，根据累积的证据作答。把“下一步该查什么”和“最终答什么”分开监督，可以避免策略走捷径直接作答，让它在 RL 开始前就学会使用取证接口。
+
+<SftSamples />
+
+两个阶段各训练 2 个 epoch。免训练的 VideoAgent 五基准平均为 55.1%，SFT 之后是 57.9%，所有 RL 实验都从这个 checkpoint 出发。
+
+## VideoGym：环境层面的两条反馈路径
+
+VideoGym 是一个 RL 环境，耦合了两个层面。**episode 内**，VideoAgent 查询记忆、回看视频、积累证据、作答；**episode 之间**，答案正确性更新任务分配，复合轨迹奖励通过 GRPO 更新策略。每个 curriculum 周期采样 128 个任务、每个任务跑 8 条轨迹，这 1,024 个结果被用两次：
+
+<Loop />
+
+### Arm 空间：题型 × 原始 / 生成
+
+每个训练任务带一个题型标签 <Eq inline tex={String.raw`c\in\mathcal{C}=\{\text{text},\text{graph},\text{visual},\text{time-range}\}`} />，由问题措辞按优先级规则决定。curriculum 的 arm 是题型与模式的组合：
+
+<Eq tex={String.raw`\mathcal{A}_{\text{gym}}=\mathcal{C}\times\{\text{raw},\,\text{aug}\},\qquad K=|\mathcal{A}_{\text{gym}}|=8`} />
+
+`raw` 直接使用题库中的原题；`aug` 代表一整套“生成 → 验证 → 不通过就退回原题”的构建流程。所以选中 aug arm 时，即使改写被拒、实际执行的是原题，反馈也仍然记在这个 aug arm 上。
+
+### EXP3 式更新：把 rollout 推向答错多的 arm
+
+每个周期内分布 p(t) 固定。周期结束后，对每个被采到的 arm，先算平均正确率 μ，把误差截断在 δ = 0.8，再按批内频率与 proposal 概率之比缩放，做乘性权重更新，最后混入探索项：
+
+<Eq tex={String.raw`\epsilon_z^{(t)}=\min\!\big(1-\mu_z^{(t)},\,\delta\big),\qquad \tilde\epsilon_z^{(t)}=\frac{N_z^{(t)}}{BG\,p_z^{(t)}}\,\epsilon_z^{(t)}`} />
+
+<Eq tex={String.raw`w_z^{(t+1)}=w_z^{(t)}\exp\!\Big(\frac{\gamma\,\tilde\epsilon_z^{(t)}}{K}\Big),\qquad p_z^{(t+1)}=(1-\gamma)\,\frac{w_z^{(t+1)}}{\sum_{z'}w_{z'}^{(t+1)}}+\frac{\gamma}{K}`} />
+
+其中 γ = 0.1，B = 128，G = 8。有几个细节值得说明：
+
+- **用误差，不用奖励。** bandit 只读二值正确性，复合奖励里的塑形项影响不了任务分配。
+- **误差上限 δ。** 准确率低于 20% 的 arm 不再获得额外权重，每个周期的 log 权重增量有界。
+- **探索下限 γ/K。** 每个 arm 至少保留 1.25% 的概率，已经掌握的题型不会被完全放弃。
+- **未被采到的 arm 权重不变。** 它的归一化概率仍可能因为其他 arm 增长而下降。
+
+下面的模拟器实现了同样的更新规则，可以调整各 arm 的答对概率看分布如何移动：
+
+<Exp3Sim />
+
+<Fig src="posts/videogym/fig3b.webp" alt="论文图 3(b)：一次训练中各 arm 的采样概率" no="FIG. 02" width={1300} height={763}>论文图 3(b)，一次真实训练中各 arm 的采样概率。curriculum 先提高 graph-aug 和 visual-aug，这两组也是最终提升最大的题型。</Fig>
+
+### TaskGenerator → Verifier：在同一个视频里出更难的题
+
+只调权重解决不了“原题不够用”。对 aug arm，TaskGenerator 拿到种子问题、它的题型，以及该视频的 caption 和实体关系三元组，在保持题型和主题的前提下，加一步推理、换一个更细的时间窗口或一个更少见的实体，生成一道新题。Verifier 检查格式、答案是否有依据、是否与题库重复，不通过就退回原题。
+
+<Rewrite />
+
+生成的题靠得住吗？两位标注者对照源视频审核了 200 个通过验证的变体及其种子问题（每个题型 50 对），在看到参考答案之前先给出自己的答案：194 个变体有效（97.0%），种子问题是 199/200。194 个有效变体中，118 个需要定位种子问题之外的时刻、关系或视觉细节，43 个改变了任务但没有扩展所需证据，33 个基本复用了种子问题的答案和证据。
+
+### 复合奖励：让 GRPO 在“全对”的组里也有梯度
+
+curriculum 用二值正确性，GRPO 用的是复合轨迹奖励：
+
+<Eq tex={String.raw`R(\tau)=\rho\big(1+\lambda_e\,b_{\text{evid}}-\lambda_{\text{lazy}}\,\mathbb{1}[T_{\text{search}}=0]\big)-\lambda_{\text{eff}}\,c_{\text{eff}}`} />
+
+ρ 是正确性；b_evid 是返回证据命中正确选项内容的检索轮占比，只对答对的轨迹生效；不检索就答对会被扣 λ_lazy；c_eff 综合了轮数、是否被强制作答、被拦截的动作和格式重试，其中强制作答权重最大。λ_e = λ_eff = 0.3，λ_lazy = 0.2。
+
+<RewardCalc />
+
+如果只用 0/1 奖励，一个组里 8 条轨迹全对时，组内标准差为 0，GRPO 的 advantage 全是 0，这一组就没有梯度。复合奖励能区分“同样答对、但取证方式不同”的轨迹：
+
+<Grpo />
+
+## 结果
+
+在 SFT 初始化、动作接口、奖励和优化步数都相同的条件下，VideoGym 把五基准平均准确率从固定分布 RL 的 60.4% 提升到 64.8%，在每个基准上提升 4.0 到 5.0 pp，比 WorldMM-8B 高 7.5 pp。所有基线都用官方代码和 checkpoint，在统一的多选题协议下重新评测。
+
+<Bench />
+
+提升主要来自初始较弱的题型：graph-heavy +10.5 pp，visual-heavy +7.5 pp，time-range +5.4 pp，text-heavy +1.3 pp。固定分布 RL 让各题型提升幅度相近，差距依旧；VideoGym 则缩小了差距。
+
+<TypeChart />
+
+消融显示，自适应分配本身贡献最大（换成均匀采样只有 62.2%），生成任务和验证各自再带来提升。为了把“分配方式”单独拎出来，我们还在一个共享的预生成任务库上比较了几种分配方式：自适应分配比按初始误差固定的配比高 1.0 pp，比从一次自适应 pilot 运行的平均分布中冻结出来的配比也高 0.5 pp。后者已经用到了未来信息，差距说明价值在于**训练过程中**持续调整，而不只是选对了一个总体配比。
+
+<Ablations />
+
+在固定 rollout 预算下，VideoGym 加上生成的变体，只用约 600 道原始问题就达到了 2,000 道题固定分布基线的准确率，原始问题的利用效率约为 3.3 倍。
+
+最后，答对不等于有证据。在 160 道留出题上，标注者对照源视频核验两个策略的工具返回（不知道来自哪个策略），在观测上限相同的条件下，“答对且证据充分”的比例提高了 8.1 pp（95% 区间 [0.6, 15.6]）；在 96 道初始信息不足的题上，证据充分率从 59.4% 提高到 71.9%。两者使用的帧数和输入 token 相当。
+
+## 案例：同一题型，多条取证路径
+
+下面三条轨迹来自训练池（论文附录 F）。题型标签并不决定这道题需要哪类记忆：一道 graph-heavy 题最终靠视觉证据区分“搅拌”和“品尝”；一道 text-heavy 题因为 caption 漏掉了屏幕文字，转而用视觉检索读出叠加字幕。
+
+<Cases />
+
+失败也同样有启发。失败的答案可能来自证据缺失、观测选择不当，也可能来自一道无效的生成题；而生成题的质量会直接影响 curriculum 用来识别弱项的那个正确性信号。
+
+<Failures />
+
+## 局限与下一步
+
+- **依赖离线索引的质量。** ASR、caption 或实体关系的错误会影响检索，也会影响基于它们生成的题。时间段重看能直接看原始帧，但文本和图记忆保持不变；根据反复出现的检索失败去更新记忆，是一个值得做的方向。
+- **预定义的题型划分。** 按问题措辞划分的四个题型可能掩盖同一题型内证据需求的差异；按实际的证据使用或学习行为来学习划分，需要轨迹层面的分析。
+- **诊断实验的规模。** 源视频审核只覆盖了有限样本，配对取证评估只用了一对 checkpoint。
+- **超出视频的推广。** 证据获取、任务构建和分配之间的分离也适用于其他检索型 agent，例如从文本和表格收集证据的 web agent；每个场景都需要自己的题型划分、生成器和验证流程。
+
+## 引用
+
+```bibtex
+@misc{wang2026videogym,
+  title  = {VideoGym: An Adaptive RL Environment for Long-Video Agents},
+  author = {Wang, Jing and Yun, Yi Ke and Yao, Yifeng and Zhang, Huishuai and Zhao, Dongyan and Wang, Tao},
+  year   = {2026}
+}
+```

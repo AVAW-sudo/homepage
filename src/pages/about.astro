@@ -1,0 +1,206 @@
+---
+import Base from "../layouts/Base.astro";
+import PubItem from "../components/PubItem.astro";
+import { SITE } from "../config";
+import { profile, interests, experience, publications, education, toolbox, honors } from "../data/profile";
+import { u } from "../lib/url";
+
+const md = (s: string) => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+const sections = [
+  ["bio", "Bio"], ["research", "Research"], ["experience", "Experience"], ["publications", "Publications"],
+  ["education", "Education"], ["toolbox", "Toolbox"], ["honors", "Honors"], ["contact", "Contact"],
+];
+const links = [
+  SITE.links.lab && { label: "WICT · PKU", href: SITE.links.lab },
+  SITE.links.advisor && { label: "Advisor", href: SITE.links.advisor },
+  SITE.links.github && { label: "GitHub", href: SITE.links.github },
+  SITE.links.scholar && { label: "Scholar", href: SITE.links.scholar },
+].filter(Boolean) as { label: string; href: string }[];
+---
+<Base title="About" active="about/">
+  <header class="ab-head">
+    <div class="wrap">
+      <span class="eyebrow">About · 关于我</span>
+      <h1 class="display ab-name">{profile.name}</h1>
+      <div class="ab-sub">
+        <span class="zh" lang="zh-CN">{profile.nameZh}</span>
+        <span class="role">{profile.role}<br /><span class="muted">{profile.affiliation}</span></span>
+      </div>
+      <div class="ab-links">
+        <button class="btn solid" id="copyEmail" type="button" data-email={SITE.email}>Email <span class="ar">⧉</span></button>
+        {links.map((l) => <a class="btn" href={l.href} target="_blank" rel="noopener">{l.label} <span class="ar">↗</span></a>)}
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap ab-body">
+    <aside class="ab-index" aria-label="On this page">
+      <span class="label">On this page</span>
+      <ol>
+        {sections.map(([id, name], i) => <li><a href={`#${id}`}><span>{String(i + 1).padStart(2, "0")}</span>{name}</a></li>)}
+      </ol>
+    </aside>
+
+    <div class="ab-main">
+      <section id="bio" class="blk">
+        <h2 class="blk-h"><span>01</span>Bio</h2>
+        <div class="bio">
+          {profile.bio.map((p) => <p set:html={md(p)} />)}
+        </div>
+      </section>
+
+      <section id="research" class="blk">
+        <h2 class="blk-h"><span>02</span>Research</h2>
+        <p class="muted intro">Three layers of the same problem: what the policy learns from, and how that supply is produced.</p>
+        <div class="tri">
+          {interests.map((g, i) => (
+            <div class="tri-c">
+              <span class="label">{String(i + 1).padStart(2, "0")} / {g.key}</span>
+              <ul>{g.items.map((x) => <li>{x}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="experience" class="blk">
+        <h2 class="blk-h"><span>03</span>Experience</h2>
+        {experience.map((e) => (
+          <article class="xp">
+            <div class="xp-when label">{e.dates}</div>
+            <div>
+              <h3 class="xp-org">{e.org} <span class="tag">{e.project}</span></h3>
+              <div class="xp-role">{e.role}</div>
+              <p class="xp-sum">{e.summary}</p>
+              {e.result && <p class="xp-res"><span class="label">Result</span> {e.result}</p>}
+              {e.href && <a class="xp-link label" href={u(e.href)}>Read the write-up →</a>}
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section id="publications" class="blk">
+        <h2 class="blk-h"><span>04</span>Publications</h2>
+        <div class="pubs">{publications.map((p) => <PubItem pub={p} />)}</div>
+      </section>
+
+      <section id="education" class="blk">
+        <h2 class="blk-h"><span>05</span>Education</h2>
+        {education.map((e) => (
+          <article class="xp">
+            <div class="xp-when label">{e.dates}</div>
+            <div>
+              <h3 class="xp-org">{e.school}</h3>
+              <div class="xp-role">{e.degree}</div>
+              <p class="xp-sum muted">{e.detail}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section id="toolbox" class="blk">
+        <h2 class="blk-h"><span>06</span>Toolbox</h2>
+        <div class="tools">
+          {toolbox.map((g) => (
+            <div class="tool-row">
+              <span class="label">{g.key}</span>
+              <span class="chips">{g.items.map((x) => <span class="chip-t">{x}</span>)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="honors" class="blk">
+        <h2 class="blk-h"><span>07</span>Honors</h2>
+        <ul class="honors">
+          {honors.map((h) => <li><span class="label">{h.year}</span><span>{h.text}</span></li>)}
+        </ul>
+      </section>
+
+      <section id="contact" class="blk">
+        <h2 class="blk-h"><span>08</span>Contact</h2>
+        <div class="contact">
+          <div>
+            <span class="label">Email</span>
+            <code class="em">{SITE.email}</code>
+          </div>
+          <div>
+            <span class="label">Based in</span>
+            <span>{profile.location} · {profile.affiliation}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<script>
+  const b = document.getElementById("copyEmail");
+  if (b) b.addEventListener("click", async () => {
+    const em = b.dataset.email || "";
+    try { await navigator.clipboard.writeText(em); b.firstChild!.textContent = "Copied "; }
+    catch { b.firstChild!.textContent = em + " "; }
+    setTimeout(() => { b.firstChild!.textContent = "Email "; }, 1800);
+  });
+</script>
+
+<style>
+  .ab-head { padding: 64px 0 48px; border-bottom: 1px solid var(--rule); }
+  .ab-name { font-size: clamp(48px, 11vw, 168px); margin-top: 18px; }
+  .ab-sub { display: flex; gap: 28px; align-items: baseline; flex-wrap: wrap; margin-top: 18px; }
+  .ab-sub .zh { font: 900 clamp(28px, 4vw, 48px) var(--font-display); letter-spacing: .04em; color: var(--nv-ink); }
+  .ab-sub .role { font-size: 16px; line-height: 1.5; }
+  .ab-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .ab-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 56px; }
+  .ab-index { position: sticky; top: 92px; align-self: start; padding-top: 48px; }
+  .ab-index ol { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .ab-index a { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--hair); text-decoration: none; font: 600 12.5px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-2); }
+  .ab-index a span { color: var(--fg-3); }
+  .ab-index a:hover { color: var(--fg); background: var(--nv-soft); }
+  .blk { padding-top: 48px; }
+  .blk-h { display: flex; align-items: baseline; gap: 16px; font: 800 clamp(26px, 3.2vw, 38px)/1.1 var(--font-display); font-stretch: 105%; letter-spacing: -.025em; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  .blk-h span { font: 600 13px var(--font-mono); color: var(--nv-ink); letter-spacing: .1em; }
+  .bio p { font-size: 18px; line-height: 1.7; max-width: 68ch; margin: 0 0 14px; }
+  .bio :global(b) { font-weight: 700; background: linear-gradient(transparent 62%, var(--nv-soft) 62%); }
+  .intro { margin: 0 0 18px; }
+  .tri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--rule); }
+  .tri-c { padding: 18px 18px 8px; border-left: 1px solid var(--rule); }
+  .tri-c:first-child { border-left: 0; }
+  .tri-c .label { color: var(--nv-ink); }
+  .tri-c ul { margin: 12px 0 0; padding-left: 18px; font-size: 15px; }
+  .tri-c li { margin-bottom: 8px; }
+  .xp { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; padding: 20px 0; border-top: 1px solid var(--hair); }
+  .xp:first-of-type { border-top: 0; }
+  .xp-when { color: var(--fg-3); padding-top: 6px; }
+  .xp-org { font: 700 22px/1.25 var(--font-body); letter-spacing: -.015em; margin: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .xp-role { font-family: var(--font-mono); font-size: 13.5px; color: var(--fg-2); margin-top: 4px; }
+  .xp-sum { margin: 10px 0 0; font-size: 15.5px; max-width: 72ch; }
+  .xp-res { margin: 10px 0 0; padding: 10px 14px; border-left: 4px solid var(--nv); background: var(--nv-soft); font-size: 15px; max-width: 72ch; }
+  .xp-res .label { color: var(--nv-ink); margin-right: 6px; }
+  .xp-link { display: inline-block; margin-top: 12px; color: var(--nv-ink); text-decoration: none; border-bottom: 1px solid currentColor; }
+  .pubs { border-bottom: 1px solid var(--hair); }
+  .tools { border-top: 1px solid var(--hair); }
+  .tool-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--hair); align-items: center; }
+  .tool-row .label { color: var(--fg-3); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-t { border: 1px solid var(--rule); padding: 4px 10px; font: 500 13px var(--font-mono); }
+  .honors { list-style: none; margin: 0; padding: 0; }
+  .honors li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+  .honors .label { color: var(--fg-3); padding-top: 3px; }
+  .contact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--rule); }
+  .contact > div { padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+  .contact > div + div { border-left: 1px solid var(--rule); }
+  .contact .label { color: var(--fg-3); }
+  .em { font-size: 16px; user-select: all; }
+  @media (max-width: 900px) {
+    .ab-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .ab-index { display: none; }
+  }
+  @media (max-width: 640px) {
+    .tri { grid-template-columns: minmax(0, 1fr); }
+    .tri-c { border-left: 0; border-top: 1px solid var(--rule); }
+    .tri-c:first-child { border-top: 0; }
+    .xp, .tool-row, .honors li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .contact { grid-template-columns: minmax(0, 1fr); }
+    .contact > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  }
+</style>

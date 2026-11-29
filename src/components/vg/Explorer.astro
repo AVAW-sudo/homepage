@@ -1,0 +1,25 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="交互 · planner 逐轮取证" meta="示意例子 · 24 段 × 30 秒" caption="场景内容是示意性的；planner 的 think 和动作保留英文，与模型的实际输出一致。点击右侧任意一轮可跳转。">
+  <div class="explorer">
+    <div>
+      <div class="query-box"><span class="q">Q</span><span lang="en">What did the chef do with the blue bowl just before serving the meal?</span></div>
+      <div class="film">
+        <div class="film-strip" id="exFilm"><div class="range-bracket" id="exRange"></div></div>
+        <div class="film-axis"><span>00:00</span><span>03:00</span><span>06:00</span><span>09:00</span><span>12:00</span></div>
+      </div>
+      <div class="lanes" id="exLanes"></div>
+      <div class="evidence" id="exEvidence" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="ctrl-row">
+        <button class="ctrl primary" id="exPlay" type="button">▶ 播放</button>
+        <button class="ctrl" id="exPrev" type="button" aria-label="上一轮">‹</button>
+        <button class="ctrl" id="exNext" type="button" aria-label="下一轮">›</button>
+        <button class="ctrl" id="exReset" type="button">重置</button>
+      </div>
+      <div class="steps explorer-steps" id="exSteps" lang="en"></div>
+    </div>
+  </div>
+</Frame>

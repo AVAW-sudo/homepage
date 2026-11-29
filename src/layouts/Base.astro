@@ -1,0 +1,108 @@
+---
+import "../styles/global.css";
+import { SITE, NAV } from "../config";
+import { u } from "../lib/url";
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: string;
+  active?: string; // nav href that is current
+  extraFonts?: boolean;
+}
+const { title, description = SITE.description, lang = "en", active = "" } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.titleZh}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <link rel="alternate" type="application/rss+xml" title={SITE.title} href={u("rss.xml")} />
+  <link rel="icon" href={u("favicon.svg")} type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script is:inline>
+    try { var t = localStorage.getItem("jw-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  </script>
+  <slot name="head" />
+</head>
+<body>
+  <a class="skip label" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href={u("")} aria-label="Home">
+        <span class="brand-mark">JW</span>
+        <span class="brand-name">{SITE.title}<small>{SITE.titleZh} · Agentic RL</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main">
+        {NAV.map((n, i) => (
+          <a href={u(n.href)} aria-current={active === n.href ? "page" : undefined}><span class="n">0{i + 1}</span>{n.label}</a>
+        ))}
+      </nav>
+      <div class="nav-tools">
+        {SITE.links.github && <a class="tbtn" href={SITE.links.github} target="_blank" rel="noopener">GitHub ↗</a>}
+        <button class="tbtn" id="themeToggle" type="button" aria-label="Toggle color theme">◐ <span id="themeLabel">Theme</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <slot />
+  </main>
+
+  <footer class="foot band">
+    <div class="wrap">
+      <div class="big">Policy · Environment · <span>Rollout.</span></div>
+    </div>
+    <div class="wrap foot-in">
+      <div>
+        <span class="label">Jing Wang · 王婧</span>
+        <span class="muted small">PhD student, Wangxuan Institute of Computer Technology, Peking University</span>
+      </div>
+      <div>
+        <span class="label">Focus</span>
+        <span class="small">Agentic RL · Environments · Infra</span>
+      </div>
+      <div>
+        <span class="label">Elsewhere</span>
+        <a class="small" href={u("rss.xml")}>RSS</a>
+        {SITE.links.github && <> · <a class="small" href={SITE.links.github}>GitHub</a></>}
+        {SITE.links.scholar && <> · <a class="small" href={SITE.links.scholar}>Scholar</a></>}
+      </div>
+      <div>
+        <a class="label" href="#main">Back to top ↑</a>
+        <span class="tiny">© {year} Jing Wang</span>
+      </div>
+    </div>
+  </footer>
+
+  <script is:inline>
+    (function () {
+      var root = document.documentElement, btn = document.getElementById("themeToggle"), lab = document.getElementById("themeLabel");
+      function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; }
+      function sync() { lab.textContent = isDark() ? "Dark" : "Light"; }
+      btn.addEventListener("click", function () {
+        var next = isDark() ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("jw-theme", next); } catch (e) {}
+        sync();
+      });
+      sync();
+    })();
+  </script>
+  <style>
+    .skip { position: absolute; left: -999px; top: 8px; background: var(--nv); color: #0c0d0b; padding: 8px 12px; z-index: 100; text-decoration: none; }
+    .skip:focus { left: 8px; }
+  </style>
+</body>
+</html>

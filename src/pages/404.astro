@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import { u } from "../lib/url";
+---
+<Base title="Not found">
+  <section class="sec" style="padding-top:72px">
+    <div class="wrap">
+      <span class="eyebrow">Error 404</span>
+      <h1 class="display" style="font-size:clamp(56px,14vw,200px);margin-top:16px">Reward<br /><span class="outline">= 0</span></h1>
+      <p class="muted" style="max-width:52ch;font-size:18px;margin:24px 0">This page is not in the environment. The rollout ended without evidence.</p>
+      <a class="btn solid" href={u("")}>Back to start <span class="ar">→</span></a>
+    </div>
+  </section>
+</Base>

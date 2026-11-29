@@ -1,0 +1,27 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="交互 · EXP3 更新规则模拟器" meta="公式与 exp3_sampler.py 相同" caption="准确率是你设定的输入，不是实测值。γ = 0.1 时每个周期的分布只小幅变化，右侧趋势图围绕均匀占比自动放大。">
+  <div class="sim">
+    <div>
+      <div class="ctrl-row">
+        <button class="ctrl primary" id="simPlay" type="button">▶ 运行</button>
+        <button class="ctrl" id="simStep" type="button">+1 周期</button>
+        <button class="ctrl" id="simReset" type="button">重置</button>
+      </div>
+      <div class="tabs" id="simPreset" style="margin-bottom:12px">
+        <button type="button" aria-selected="true" data-k="sft">接近 SFT</button>
+        <button type="button" aria-selected="false" data-k="flat">全部相同</button>
+      </div>
+      <div id="simSliders"></div>
+      <label class="toggle mt-8"><input type="checkbox" id="simLearn" /> 策略随训练量提升（简化模型）</label>
+    </div>
+    <div>
+      <div class="readout" id="simReadout"></div>
+      <div class="sim-charts">
+        <div><div class="sub-h">各 arm 的概率（竖线 = 1/8）</div><div class="chart" id="simBars"></div></div>
+        <div><div class="sub-h">各题型 rollout 占比（已放大）</div><div class="chart" id="simLines"></div></div>
+      </div>
+    </div>
+  </div>
+</Frame>

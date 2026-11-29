@@ -1,0 +1,32 @@
+---
+import Frame from "./Frame.astro";
+---
+<Frame label="一条轨迹 → 两类 SFT 样本" meta="附录 F.2 的轨迹" caption="Planner 样本：每个中间轮次一条，监督下一步 think + 检索标签；Answer 样本：每条轨迹一条，只监督最后的推理和选项字母。">
+  <div class="traj" id="trajTurns"></div>
+  <div class="split">
+    <div class="bucket"><h4><span class="chip plain">Stage 1</span> Planner 样本</h4><div id="plannerRows"></div></div>
+    <div class="bucket"><h4><span class="chip plain">Stage 2</span> Answer 样本</h4><div id="answerRows"></div></div>
+  </div>
+  <div class="legend mt-16">
+    <span><span class="tok ctx" style="margin-right:6px">ctx</span>上下文，不计 loss</span>
+    <span><span class="tok img" style="margin-right:6px">img</span>关键帧 / 返回的帧</span>
+    <span><span class="tok sup" style="margin-right:6px">target</span>监督 token</span>
+  </div>
+  <div class="ctrl-row mt-16" style="justify-content:space-between;margin-bottom:0">
+    <span class="sub-h" style="margin:0">loss 落在哪里</span>
+    <div class="tabs" role="tablist" id="maskTabs">
+      <button type="button" role="tab" aria-selected="true" data-k="1">Stage 1 · Planner</button>
+      <button type="button" role="tab" aria-selected="false" data-k="2">Stage 2 · Answer</button>
+    </div>
+  </div>
+  <div class="mask-strip" id="maskStrip"></div>
+  <p class="small muted mt-8" id="maskNote" style="margin-bottom:0"></p>
+  <details class="mt-16">
+    <summary class="sub-h" style="cursor:pointer">查看样本的实际格式（ShareGPT）</summary>
+    <div class="tabs mt-8" role="tablist" id="fmtTabs">
+      <button type="button" role="tab" aria-selected="true" data-k="planner">sft_planner.json</button>
+      <button type="button" role="tab" aria-selected="false" data-k="answer">sft_answer.json</button>
+    </div>
+    <pre class="code mt-8" id="fmtCode"></pre>
+  </details>
+</Frame>
