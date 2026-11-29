@@ -1,0 +1,13 @@
+---
+// Renders a string in both languages; global.css hides the one that does not match <html data-lang>.
+// <T en="About" zh="关于" />, <T t={profile.role} />, or html for inline markup.
+import { both, type Text } from "../lib/i18n";
+interface Props { t?: Text; en?: string; zh?: string; html?: boolean }
+const { t, en = "", zh = "", html = false } = Astro.props;
+const v = both(t ?? { en, zh });
+---
+{v.en === v.zh
+  ? (html ? <Fragment set:html={v.en} /> : v.en)
+  : html
+    ? <><span data-i18n="en" lang="en" set:html={v.en} /><span data-i18n="zh" lang="zh-CN" set:html={v.zh} /></>
+    : <><span data-i18n="en" lang="en">{v.en}</span><span data-i18n="zh" lang="zh-CN">{v.zh}</span></>}

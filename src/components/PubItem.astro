@@ -1,12 +1,13 @@
 ---
 import type { Pub } from "../data/profile";
 import { u } from "../lib/url";
+import T from "./T.astro";
 interface Props { pub: Pub; me?: string; compact?: boolean }
 const { pub, me = "Jing Wang", compact = false } = Astro.props;
 ---
 <article class:list={["pub", { compact }]}>
   <div class="pub-venue">
-    <span class:list={["venue", pub.status]}>{pub.venue}</span>
+    <span class:list={["venue", pub.status]}><T t={pub.venue} /></span>
     <span class="tiny mono">{pub.year}</span>
   </div>
   <div>
@@ -18,7 +19,7 @@ const { pub, me = "Jing Wang", compact = false } = Astro.props;
     </p>
     {!compact && pub.links.length > 0 && (
       <p class="pub-links">
-        {pub.links.map((l) => <a href={u(l.href)} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noopener">{l.label} ↗</a>)}
+        {pub.links.map((l) => <a href={u(l.href)} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noopener"><T t={l.label} /> ↗</a>)}
       </p>
     )}
   </div>

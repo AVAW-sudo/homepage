@@ -21,6 +21,18 @@ npm run build      # static output in dist/
 | Article typography | `src/styles/prose.css` |
 | Posts | `src/content/posts/*.md` or `*.mdx` |
 | VideoGym widgets in posts | `src/components/vg/*.astro`, styles in `src/styles/vg.css` |
+| Language toggle (EN / 中) | `src/components/T.astro`, `src/lib/i18n.ts`, script in `src/layouts/Base.astro` |
+
+## English / 中文
+
+The site chrome, home page and About page are bilingual; the EN / 中 button in the nav switches them in place.
+Both languages are in the HTML and CSS shows the one matching `<html data-lang>`, so URLs stay the same.
+
+- Text fields in `src/data/profile.ts` and nav labels in `src/config.ts` are `{ en, zh }`; a plain string reads the same in both.
+- In a page, write `<T en="About" zh="关于" />` or `<T t={profile.role} />`. For a block element, put both versions side by side
+  with `data-i18n="en"` / `data-i18n="zh"` on each.
+- First visit follows the browser language; the choice is saved in `localStorage`. `?lang=zh` or `?lang=en` on any URL forces it.
+- Posts keep their own language (`lang` in front matter); only the nav and footer around them switch.
 
 ## Write a post
 

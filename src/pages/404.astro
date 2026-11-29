@@ -1,14 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
+import T from "../components/T.astro";
 import { u } from "../lib/url";
 ---
-<Base title="Not found">
+<Base title={{ en: "Not found", zh: "页面不存在" }}>
   <section class="sec" style="padding-top:72px">
     <div class="wrap">
-      <span class="eyebrow">Error 404</span>
+      <span class="eyebrow"><T en="Error 404" zh="错误 404" /></span>
       <h1 class="display" style="font-size:clamp(56px,14vw,200px);margin-top:16px">Reward<br /><span class="outline">= 0</span></h1>
-      <p class="muted" style="max-width:52ch;font-size:18px;margin:24px 0">This page is not in the environment. The rollout ended without evidence.</p>
-      <a class="btn solid" href={u("")}>Back to start <span class="ar">→</span></a>
+      <p class="muted" style="max-width:52ch;font-size:18px;margin:24px 0"><T en="This page is not in the environment. The rollout ended without evidence." zh="这个页面不在环境里。这次 rollout 没找到任何证据就结束了。" /></p>
+      <a class="btn solid" href={u("")}><T en="Back to start" zh="返回首页" /> <span class="ar">→</span></a>
     </div>
   </section>
 </Base>

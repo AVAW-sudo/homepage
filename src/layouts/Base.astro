@@ -2,28 +2,33 @@
 import "../styles/global.css";
 import { SITE, NAV } from "../config";
 import { u } from "../lib/url";
+import { both, ariaLabel, type Text } from "../lib/i18n";
+import T from "../components/T.astro";
 
 interface Props {
-  title?: string;
+  title?: Text;
   description?: string;
-  lang?: string;
-  active?: string; // nav href that is current
+  lang?: string;     // only for pages whose content has one fixed language (posts); otherwise <html lang> follows the toggle
+  active?: string;   // nav href that is current
   extraFonts?: boolean;
 }
-const { title, description = SITE.description, lang = "en", active = "" } = Astro.props;
-const fullTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.titleZh}`;
+const { title, description = SITE.description, lang, active = "" } = Astro.props;
+const tt = title ? both(title) : null;
+const titles = tt
+  ? { en: `${tt.en} · ${SITE.title}`, zh: `${tt.zh} · ${SITE.titleZh}` }
+  : { en: `${SITE.title} · ${SITE.titleZh}`, zh: `${SITE.titleZh} · ${SITE.title}` };
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const year = new Date().getFullYear();
 ---
 <!doctype html>
-<html lang={lang}>
+<html lang={lang ?? "en"} data-lang-fixed={lang} data-title-en={titles.en} data-title-zh={titles.zh}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>{fullTitle}</title>
+  <title>{titles.en}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canonical} />
-  <meta property="og:title" content={fullTitle} />
+  <meta property="og:title" content={titles.en} />
   <meta property="og:description" content={description} />
   <meta property="og:type" content="website" />
   <link rel="alternate" type="application/rss+xml" title={SITE.title} href={u("rss.xml")} />
@@ -32,26 +37,39 @@ const year = new Date().getFullYear();
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <script is:inline>
-    try { var t = localStorage.getItem("jw-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+    (function () {
+      var r = document.documentElement, l = null;
+      try { var t = localStorage.getItem("jw-theme"); if (t === "dark" || t === "light") r.setAttribute("data-theme", t); } catch (e) {}
+      // Language: ?lang=zh|en, then the saved choice, then the browser language. Set before first paint.
+      try {
+        var q = new URLSearchParams(location.search).get("lang");
+        if (q === "zh" || q === "en") { l = q; localStorage.setItem("jw-lang", q); } else l = localStorage.getItem("jw-lang");
+      } catch (e) {}
+      if (l !== "zh" && l !== "en") l = /^zh\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "") ? "zh" : "en";
+      r.setAttribute("data-lang", l);
+      if (!r.hasAttribute("data-lang-fixed")) r.lang = l === "zh" ? "zh-CN" : "en";
+      document.title = r.getAttribute("data-title-" + l) || document.title;
+    })();
   </script>
   <slot name="head" />
 </head>
 <body>
-  <a class="skip label" href="#main">Skip to content</a>
+  <a class="skip label" href="#main"><T en="Skip to content" zh="跳到正文" /></a>
   <header class="nav">
     <div class="wrap nav-in">
-      <a class="brand" href={u("")} aria-label="Home">
+      <a class="brand" href={u("")} {...ariaLabel({ en: "Home", zh: "首页" })}>
         <span class="brand-mark">JW</span>
         <span class="brand-name">{SITE.title}<small>{SITE.titleZh} · Agentic RL</small></span>
       </a>
-      <nav class="nav-links" aria-label="Main">
+      <nav class="nav-links" {...ariaLabel({ en: "Main", zh: "主导航" })}>
         {NAV.map((n, i) => (
-          <a href={u(n.href)} aria-current={active === n.href ? "page" : undefined}><span class="n">0{i + 1}</span>{n.label}</a>
+          <a href={u(n.href)} aria-current={active === n.href ? "page" : undefined}><span class="n">0{i + 1}</span><T t={n.label} /></a>
         ))}
       </nav>
       <div class="nav-tools">
         {SITE.links.github && <a class="tbtn" href={SITE.links.github} target="_blank" rel="noopener">GitHub ↗</a>}
-        <button class="tbtn" id="themeToggle" type="button" aria-label="Toggle color theme">◐ <span id="themeLabel">Theme</span></button>
+        <button class="tbtn" id="themeToggle" type="button" {...ariaLabel({ en: "Toggle color theme", zh: "切换深浅色" })}>◐ <span id="themeLabel">Theme</span></button>
+        <button class="tbtn lang-btn" id="langToggle" type="button" aria-label="切换到中文" title="切换到中文"><span class="lg lg-en" lang="en">EN</span><span class="lg-sep">/</span><span class="lg lg-zh" lang="zh-CN">中</span></button>
       </div>
     </div>
   </header>
@@ -67,20 +85,20 @@ const year = new Date().getFullYear();
     <div class="wrap foot-in">
       <div>
         <span class="label">Jing Wang · 王婧</span>
-        <span class="muted small">PhD student, Wangxuan Institute of Computer Technology, Peking University</span>
+        <span class="muted small"><T en="PhD student, Wangxuan Institute of Computer Technology, Peking University" zh="北京大学王选计算机研究所 博士生" /></span>
       </div>
       <div>
-        <span class="label">Focus</span>
-        <span class="small">Agentic RL · Environments · Infra</span>
+        <span class="label"><T en="Focus" zh="方向" /></span>
+        <span class="small"><T en="Agentic RL · Environments · Infra" zh="Agentic RL · 环境 · 基础设施" /></span>
       </div>
       <div>
-        <span class="label">Elsewhere</span>
+        <span class="label"><T en="Elsewhere" zh="其他" /></span>
         <a class="small" href={u("rss.xml")}>RSS</a>
         {SITE.links.github && <> · <a class="small" href={SITE.links.github}>GitHub</a></>}
         {SITE.links.scholar && <> · <a class="small" href={SITE.links.scholar}>Scholar</a></>}
       </div>
       <div>
-        <a class="label" href="#main">Back to top ↑</a>
+        <a class="label" href="#main"><T en="Back to top ↑" zh="回到顶部 ↑" /></a>
         <span class="tiny">© {year} Jing Wang</span>
       </div>
     </div>
@@ -88,16 +106,36 @@ const year = new Date().getFullYear();
 
   <script is:inline>
     (function () {
-      var root = document.documentElement, btn = document.getElementById("themeToggle"), lab = document.getElementById("themeLabel");
+      var root = document.documentElement;
+      var S = {
+        en: { dark: "Dark", light: "Light", other: "切换到中文" },
+        zh: { dark: "深色", light: "浅色", other: "Switch to English" },
+      };
+      var themeBtn = document.getElementById("themeToggle"), themeLab = document.getElementById("themeLabel"), langBtn = document.getElementById("langToggle");
+      function lang() { return root.getAttribute("data-lang") === "zh" ? "zh" : "en"; }
       function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; }
-      function sync() { lab.textContent = isDark() ? "Dark" : "Light"; }
-      btn.addEventListener("click", function () {
+      function syncTheme() { themeLab.textContent = S[lang()][isDark() ? "dark" : "light"]; }
+      function applyLang(l) {
+        root.setAttribute("data-lang", l);
+        if (!root.hasAttribute("data-lang-fixed")) root.lang = l === "zh" ? "zh-CN" : "en";
+        document.title = root.getAttribute("data-title-" + l) || document.title;
+        document.querySelectorAll("[data-aria-" + l + "]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("data-aria-" + l)); });
+        langBtn.setAttribute("aria-label", S[l].other);
+        langBtn.title = S[l].other;
+        syncTheme();
+      }
+      themeBtn.addEventListener("click", function () {
         var next = isDark() ? "light" : "dark";
         root.setAttribute("data-theme", next);
         try { localStorage.setItem("jw-theme", next); } catch (e) {}
-        sync();
+        syncTheme();
       });
-      sync();
+      langBtn.addEventListener("click", function () {
+        var next = lang() === "zh" ? "en" : "zh";
+        try { localStorage.setItem("jw-lang", next); } catch (e) {}
+        applyLang(next);
+      });
+      applyLang(lang());
     })();
   </script>
   <style>

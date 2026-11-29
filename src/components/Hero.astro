@@ -1,5 +1,7 @@
 ---
 import { u } from "../lib/url";
+import { ariaLabel } from "../lib/i18n";
+import T from "./T.astro";
 ---
 <section class="hero band">
   <div class="wrap">
@@ -14,28 +16,28 @@ import { u } from "../lib/url";
     </h1>
     <div class="hero-grid">
       <div class="hero-copy">
-        <p class="lede">I work on algorithm–system co-design for agentic reinforcement learning, treating the <b>task distribution</b>, the <b>reward</b> and the <b>environment</b> as things to optimize online and scale alongside the policy.</p>
-        <p class="lede zh" lang="zh-CN">面向 Agentic RL 的算法与系统协同设计：把训练信号的供给侧（任务分布、奖励、环境）当作可在线优化、可扩展的对象。</p>
+        <p class="lede" data-i18n="en" lang="en">I work on algorithm–system co-design for agentic reinforcement learning, treating the <b>task distribution</b>, the <b>reward</b> and the <b>environment</b> as things to optimize online and scale alongside the policy.</p>
+        <p class="lede" data-i18n="zh" lang="zh-CN">我研究面向 Agentic RL 的算法与系统协同设计：把训练信号的供给侧，也就是<b>任务分布</b>、<b>奖励</b>和<b>环境</b>，当作可以在线优化、随策略一起扩展的对象。</p>
         <div class="cta">
-          <a class="btn solid" href={u("posts/videogym/")}>Read · VideoGym <span class="ar">↗</span></a>
-          <a class="btn ghost-btn" href={u("about/")}>About me <span class="ar">→</span></a>
+          <a class="btn solid" href={u("posts/videogym/")}><T en="Read · VideoGym" zh="阅读 · VideoGym" /> <span class="ar">↗</span></a>
+          <a class="btn ghost-btn" href={u("about/")}><T en="About me" zh="关于我" /> <span class="ar">→</span></a>
         </div>
         <dl class="facts">
-          <div><dt class="label">Now</dt><dd>PhD Y3 · Peking University</dd></div>
-          <div><dt class="label">Recently</dt><dd>ByteDance · Shopee</dd></div>
-          <div><dt class="label">Papers</dt><dd>ICCV 2025 · 2 under review</dd></div>
+          <div><dt class="label"><T en="Now" zh="现在" /></dt><dd><T en="PhD Y3 · Peking University" zh="北京大学 · 博士三年级" /></dd></div>
+          <div><dt class="label"><T en="Recently" zh="近期" /></dt><dd><T en="ByteDance · Shopee" zh="字节跳动 · Shopee" /></dd></div>
+          <div><dt class="label"><T en="Papers" zh="论文" /></dt><dd><T en="ICCV 2025 · 2 under review" zh="ICCV 2025 · 2 篇在审" /></dd></div>
         </dl>
       </div>
-      <figure class="console" aria-label="Animated illustration of one VideoGym curriculum period">
+      <figure class="console" {...ariaLabel({ en: "Animated illustration of one VideoGym curriculum period", zh: "VideoGym 一个 curriculum 周期的动画示意" })}>
         <div class="console-head label">
-          <span><i class="dot"></i> VideoGym / curriculum period</span>
+          <span><i class="dot"></i> <T en="VideoGym / curriculum period" zh="VideoGym / curriculum 周期" /></span>
           <span id="pPeriod">t = 001</span>
         </div>
         <canvas id="rolloutGrid" width="512" height="256" aria-hidden="true"></canvas>
         <div class="arms" id="armBars"></div>
         <figcaption class="console-foot label">
-          <span>128 tasks × 8 rollouts → EXP3 update</span>
-          <span class="dim">illustrative</span>
+          <span><T en="128 tasks × 8 rollouts → EXP3 update" zh="128 道题 × 8 次 rollout → EXP3 更新" /></span>
+          <span class="dim"><T en="illustrative" zh="示意" /></span>
         </figcaption>
       </figure>
     </div>
@@ -127,7 +129,6 @@ import { u } from "../lib/url";
   .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 48px; margin-top: 40px; align-items: start; }
   .lede { font-size: 18px; line-height: 1.65; margin: 0; max-width: 56ch; color: var(--band-fg); }
   .lede b { color: var(--nv); font-weight: 600; }
-  .lede.zh { color: var(--band-fg-2); font-size: 15.5px; margin-top: 12px; }
   .cta { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 28px; }
   .hero .ghost-btn { color: var(--band-fg); border-color: var(--band-fg); }
   .hero .ghost-btn:hover { box-shadow: 3px 3px 0 var(--nv); }

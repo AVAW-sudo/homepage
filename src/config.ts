@@ -1,3 +1,5 @@
+import type { Text } from "./lib/i18n";
+
 // Site-wide settings. Empty links are hidden.
 export const SITE = {
   title: "Jing Wang",
@@ -16,8 +18,8 @@ export const SITE = {
   },
 };
 
-export const NAV = [
-  { label: "About", href: "about/" },
+export const NAV: { label: Text; href: string }[] = [
+  { label: { en: "About", zh: "关于" }, href: "about/" },
   { label: "VideoGym", href: "posts/videogym/" },
-  { label: "Writing", href: "posts/" },
+  { label: { en: "Writing", zh: "文章" }, href: "posts/" },
 ];
